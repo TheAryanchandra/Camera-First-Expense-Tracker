@@ -1,4 +1,4 @@
-const { db } = require("../config/firebase");
+const { getDb } = require("../config/firebase");
 const { createExpenseModel } = require("../models/expenseModel");
 
 const EXPENSES_COLLECTION = "expenses";
@@ -11,6 +11,7 @@ const createExpense = async ({
   date,
   imageUrl,
 }) => {
+  const db = getDb();
   const parsedAmount = Number(amount);
 
   if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
@@ -48,6 +49,7 @@ const createExpense = async ({
 };
 
 const getExpenses = async (userId) => {
+  const db = getDb();
   const snapshot = await db
     .collection(EXPENSES_COLLECTION)
     .where("userId", "==", userId)
@@ -60,6 +62,7 @@ const getExpenses = async (userId) => {
 };
 
 const deleteExpense = async (userId, expenseId) => {
+  const db = getDb();
   const expenseRef = db.collection(EXPENSES_COLLECTION).doc(expenseId);
   const expenseSnapshot = await expenseRef.get();
 

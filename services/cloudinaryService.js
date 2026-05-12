@@ -1,29 +1,60 @@
 const { v2: cloudinary } = require("cloudinary");
 const { Readable } = require("stream");
 
-if (process.env.CLOUDINARY_URL) {
+const getCloudinaryConfig = () => {
+  if (!process.env.CLOUDINARY_URL) {
+    return null;
+  }
+
   const parsedUrl = new URL(process.env.CLOUDINARY_URL);
 
-  cloudinary.config({
+  return {
     cloud_name: parsedUrl.hostname,
-    api_key: parsedUrl.username,
-    api_secret: parsedUrl.password,
+    api_key: decodeURIComponent(parsedUrl.username),
+    api_secret: decodeURIComponent(parsedUrl.password),
     secure: true,
-  });
-}
+  };
+};
 
-const uploadImage = async (file) => {
-  if (!process.env.CLOUDINARY_URL) {
+const isPlaceholderValue = (value) =>
+  !value ||
+  value.includes("<") ||
+  value.includes(">") ||
+  value.includes("%3C") ||
+  value.includes("%3E");
+
+const validateCloudinaryConfig = () => {
+  const config = getCloudinaryConfig();
+
+  if (!config) {
     const error = new Error("CLOUDINARY_URL is not configured");
     error.statusCode = 500;
     throw error;
   }
 
+  if (
+    isPlaceholderValue(config.cloud_name) ||
+    isPlaceholderValue(config.api_key) ||
+    isPlaceholderValue(config.api_secret)
+  ) {
+    const error = new Error(
+      "Cloudinary is not configured correctly. Use the real CLOUDINARY_URL from your Cloudinary dashboard."
+    );
+    error.statusCode = 500;
+    throw error;
+  }
+
+  return config;
+};
+
+const uploadImage = async (file) => {
   if (!file || !file.buffer) {
     const error = new Error("Receipt image is required");
     error.statusCode = 400;
     throw error;
   }
+
+  cloudinary.config(validateCloudinaryConfig());
 
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(

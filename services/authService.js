@@ -1,6 +1,6 @@
 const bcrypt = require("bcryptjs");
 
-const { db } = require("../config/firebase");
+const { getDb } = require("../config/firebase");
 const { createUserModel, toPublicUser } = require("../models/userModel");
 const generateToken = require("../utils/generateToken");
 
@@ -12,6 +12,7 @@ const comparePassword = async (password, hashedPassword) =>
   bcrypt.compare(password, hashedPassword);
 
 const getUserByEmail = async (email) => {
+  const db = getDb();
   const snapshot = await db
     .collection(USERS_COLLECTION)
     .where("email", "==", email.toLowerCase().trim())
@@ -31,6 +32,7 @@ const createAuthResponse = (user) => ({
 });
 
 const signupUser = async ({ email, password }) => {
+  const db = getDb();
   const normalizedEmail = email.toLowerCase().trim();
   const existingUser = await getUserByEmail(normalizedEmail);
 

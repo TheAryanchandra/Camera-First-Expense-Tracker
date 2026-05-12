@@ -10,6 +10,10 @@ const errorHandler = (error, req, res, next) => {
     return;
   }
 
+  if (error.code === "FIREBASE_CONFIG_MISSING") {
+    error.statusCode = 500;
+  }
+
   const statusCode = error.statusCode || 500;
 
   res.status(statusCode).json({
