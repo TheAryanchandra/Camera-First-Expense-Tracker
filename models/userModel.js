@@ -8,6 +8,8 @@ const createUserModel = ({ id, email, password }) => ({
 const toPublicUser = (user) => ({
   id: user.id,
   email: user.email,
+  profileImageUrl: user.profileImageUrl || null,
+  createdAt: user.createdAt,
 });
 
 module.exports = {

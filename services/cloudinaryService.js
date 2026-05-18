@@ -76,6 +76,40 @@ const uploadImage = async (file) => {
   });
 };
 
+const uploadProfileImage = async (file) => {
+  if (!file || !file.buffer) {
+    const error = new Error("Profile image is required");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  cloudinary.config(validateCloudinaryConfig());
+
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder: "expense-tracker/profiles",
+        resource_type: "image",
+        transformation: [
+          { width: 400, height: 400, crop: "fill", gravity: "face" },
+          { quality: "auto", fetch_format: "auto" },
+        ],
+      },
+      (error, result) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        resolve(result.secure_url);
+      }
+    );
+
+    Readable.from(file.buffer).pipe(uploadStream);
+  });
+};
+
 module.exports = {
   uploadImage,
+  uploadProfileImage,
 };
