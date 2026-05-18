@@ -3,15 +3,7 @@ const { createExpenseModel } = require("../models/expenseModel");
 
 const EXPENSES_COLLECTION = "expenses";
 
-const createExpense = async ({
-  userId,
-  amount,
-  category,
-  note,
-  date,
-  imageUrl,
-}) => {
-  const db = getDb();
+const validateExpenseInput = ({ amount, category, date }) => {
   const parsedAmount = Number(amount);
 
   if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
@@ -31,6 +23,20 @@ const createExpense = async ({
     error.statusCode = 400;
     throw error;
   }
+
+  return parsedAmount;
+};
+
+const createExpense = async ({
+  userId,
+  amount,
+  category,
+  note,
+  date,
+  imageUrl,
+}) => {
+  const db = getDb();
+  const parsedAmount = validateExpenseInput({ amount, category, date });
 
   const expenseRef = db.collection(EXPENSES_COLLECTION).doc();
   const expense = createExpenseModel({
@@ -59,6 +65,55 @@ const getExpenses = async (userId) => {
   return snapshot.docs
     .map((doc) => doc.data())
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+};
+
+const updateExpense = async ({
+  userId,
+  expenseId,
+  amount,
+  category,
+  note,
+  date,
+  imageUrl,
+}) => {
+  const db = getDb();
+  const parsedAmount = validateExpenseInput({ amount, category, date });
+  const expenseRef = db.collection(EXPENSES_COLLECTION).doc(expenseId);
+  const expenseSnapshot = await expenseRef.get();
+
+  if (!expenseSnapshot.exists) {
+    const error = new Error("Expense not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const existingExpense = expenseSnapshot.data();
+
+  if (existingExpense.userId !== userId) {
+    const error = new Error("You are not allowed to update this expense");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  if (existingExpense.deletedAt) {
+    const error = new Error("Deleted expenses cannot be updated");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const updatedExpense = {
+    ...existingExpense,
+    amount: parsedAmount,
+    category: category.trim(),
+    note: note ? note.trim() : "",
+    date,
+    imageUrl: imageUrl || existingExpense.imageUrl,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await expenseRef.set(updatedExpense);
+
+  return updatedExpense;
 };
 
 const deleteExpense = async (userId, expenseId) => {
@@ -100,5 +155,6 @@ const deleteExpense = async (userId, expenseId) => {
 module.exports = {
   createExpense,
   getExpenses,
+  updateExpense,
   deleteExpense,
 };

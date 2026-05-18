@@ -106,6 +106,7 @@ The backend follows a simple layered flow:
   "date": "2026-05-12",
   "imageUrl": "https://...",
   "createdAt": "ISO date string",
+  "updatedAt": "ISO date string",
   "deletedAt": null
 }
 ```
@@ -184,6 +185,13 @@ Fields:
 
 - Protected route
 - Returns all non-deleted expenses for the logged-in user
+
+#### `PUT /api/expenses/:id`
+
+- Protected route
+- Accepts multipart form-data
+- Updates an existing expense for the logged-in user
+- `receiptImage` is optional during edit; if omitted, the old image is kept
 
 #### `DELETE /api/expenses/:id`
 
@@ -284,6 +292,20 @@ curl --location "http://localhost:3000/api/expenses" \
   --header "Authorization: Bearer YOUR_TOKEN"
 ```
 
+### Update Expense
+
+```bash
+curl --location --request PUT "http://localhost:3000/api/expenses/EXPENSE_ID" \
+  --header "Authorization: Bearer YOUR_TOKEN" \
+  --form "amount=300" \
+  --form "category=Food" \
+  --form "note=Dinner" \
+  --form "date=2026-05-18" \
+  --form "receiptImage=@/absolute/path/to/new-receipt.jpg"
+```
+
+If you want to keep the old receipt image, send the same request without the `receiptImage` field.
+
 ### Delete Expense
 
 ```bash
@@ -328,6 +350,7 @@ You can say this in the interview:
 - Expense creation completed
 - Image upload completed
 - Get expenses completed
+- Update expense completed
 - Delete expense completed
 
 ## Next Step

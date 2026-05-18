@@ -30,6 +30,27 @@ const getExpenses = async (req, res, next) => {
   }
 };
 
+const updateExpense = async (req, res, next) => {
+  try {
+    const { amount, category, note, date } = req.body;
+    const imageUrl = req.file ? await uploadImage(req.file) : undefined;
+
+    const expense = await expenseService.updateExpense({
+      userId: req.user.id,
+      expenseId: req.params.id,
+      amount,
+      category,
+      note,
+      date,
+      imageUrl,
+    });
+
+    res.status(200).json(expense);
+  } catch (error) {
+    next(error);
+  }
+};
+
 const deleteExpense = async (req, res, next) => {
   try {
     const result = await expenseService.deleteExpense(
@@ -46,5 +67,6 @@ const deleteExpense = async (req, res, next) => {
 module.exports = {
   createExpense,
   getExpenses,
+  updateExpense,
   deleteExpense,
 };

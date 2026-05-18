@@ -6,17 +6,22 @@ const createExpenseModel = ({
   note,
   date,
   imageUrl,
-}) => ({
-  id,
-  userId,
-  amount: Number(amount),
-  category: category.trim(),
-  note: note ? note.trim() : "",
-  date,
-  imageUrl,
-  createdAt: new Date().toISOString(),
-  deletedAt: null,
-});
+}) => {
+  const timestamp = new Date().toISOString();
+
+  return {
+    id,
+    userId,
+    amount: Number(amount),
+    category: category.trim(),
+    note: note ? note.trim() : "",
+    date,
+    imageUrl,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    deletedAt: null,
+  };
+};
 
 module.exports = {
   createExpenseModel,
