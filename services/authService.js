@@ -23,7 +23,8 @@ const getUserByEmail = async (email) => {
     return null;
   }
 
-  return snapshot.docs[0].data();
+  const doc = snapshot.docs[0];
+  return { id: doc.id, ...doc.data() };
 };
 
 const createAuthResponse = (user) => ({

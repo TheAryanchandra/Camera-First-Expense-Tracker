@@ -63,7 +63,7 @@ const getExpenses = async (userId) => {
     .get();
 
   return snapshot.docs
-    .map((doc) => doc.data())
+    .map((doc) => ({ id: doc.id, ...doc.data() }))
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 };
 

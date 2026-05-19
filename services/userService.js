@@ -13,7 +13,7 @@ const getUserById = async (userId) => {
     throw error;
   }
 
-  return doc.data();
+  return { id: doc.id, ...doc.data() };
 };
 
 const updateProfileImage = async (userId, profileImageUrl) => {
