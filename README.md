@@ -1,8 +1,8 @@
 # Camera-First Expense Tracker Backend
 
-This backend powers a camera-first expense tracker mobile app. The goal is to let users sign up, log in, upload receipt images, save expense metadata, and sync their expenses across devices.
+This is the Node.js/Express backend for a camera-first expense tracker mobile app. It provides REST APIs for authentication, expense management, and receipt image uploads.
 
-## What This Backend Does
+## Features
 
 - User signup and login with JWT-based authentication
 - Protected expense APIs
@@ -22,13 +22,12 @@ This backend powers a camera-first expense tracker mobile app. The goal is to le
 - `Cloudinary` for cloud image storage
 - `dotenv` for environment configuration
 
-## Why I Chose This Stack
+## Architecture Decisions
 
-- `Express` keeps the API lightweight and quick to build for an assignment MVP.
-- `Firestore` fits well because the data model is simple and document-based.
-- `JWT` makes protected mobile API access straightforward.
-- `Cloudinary` is a simple way to store receipt images and return display-ready URLs.
-- `Multer` handles receipt image upload cleanly before sending the file to cloud storage.
+- **Express**: Lightweight and fast to set up for MVP routing.
+- **Firestore**: NoSQL document structure fits the flexible expense data model perfectly.
+- **JWT**: Stateless, scalable authentication ideal for mobile clients.
+- **Cloudinary & Multer**: Handles multipart receipt image uploads and cloud storage directly from the API.
 
 ## Project Structure
 
@@ -44,13 +43,16 @@ Camera-First-Expense-Tracker/
 │   └── firebase.js
 ├── routes/
 │   ├── authRoutes.js
-│   └── expenseRoutes.js
+│   ├── expenseRoutes.js
+│   └── userRoutes.js
 ├── controllers/
 │   ├── authController.js
-│   └── expenseController.js
+│   ├── expenseController.js
+│   └── userController.js
 ├── services/
 │   ├── authService.js
 │   ├── expenseService.js
+│   ├── userService.js
 │   └── cloudinaryService.js
 ├── middleware/
 │   ├── authMiddleware.js
@@ -90,6 +92,7 @@ The backend follows a simple layered flow:
   "id": "string",
   "email": "string",
   "password": "hashed_password",
+  "profileImageUrl": "https://... (optional)",
   "createdAt": "ISO date string"
 }
 ```
@@ -166,6 +169,23 @@ Request:
 }
 ```
 
+### User Profile
+
+#### `GET /api/user/profile`
+
+- Protected route
+- Returns the current logged-in user's profile information (excluding password)
+
+#### `POST /api/user/profile/image`
+
+- Protected route
+- Accepts multipart form-data
+- Uploads and updates the user's profile image
+
+Fields:
+
+- `profileImage` (file)
+
 ### Expenses
 
 #### `POST /api/expenses`
@@ -218,7 +238,7 @@ Expenses are not permanently removed from Firestore. Instead, the backend sets:
 }
 ```
 
-This is useful because it is safer, more interview-friendly, and keeps the delete flow professional.
+This is useful because it provides a safety net against accidental deletions and maintains historical integrity for analytics.
 
 ## Local Setup
 
@@ -255,6 +275,28 @@ Or with nodemon:
 npx nodemon server.js
 ```
 
+## Deployment Considerations
+
+When deploying to a production environment (e.g., Render, Heroku, DigitalOcean):
+
+### Environment Variables
+Set the required environment variables in your provider's dashboard. 
+*Note:* Ensure the `FIREBASE_PRIVATE_KEY` correctly parses newline (`\n`) characters to prevent startup crashes. Use a strong, randomly generated string for `JWT_SECRET`.
+
+### Process Management
+For VPS deployments, use a process manager like PM2 (`npm install -g pm2`) to keep the service running. PaaS providers typically handle process management automatically. Ensure your `package.json` uses the standard start script:
+```json
+"scripts": {
+  "start": "node server.js"
+}
+```
+
+### Security Recommendations
+If you are running this in a real production environment, definitely lock it down a bit more:
+- Use `express-rate-limit` on auth endpoints to prevent brute-force attacks.
+- Add `helmet` for secure HTTP headers.
+- Restrict CORS configuration to your specific client origins.
+
 ## Example cURL Requests
 
 ### Signup
@@ -271,6 +313,21 @@ curl -X POST http://localhost:3000/api/auth/signup \
 curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -d "{\"email\":\"test@test.com\",\"password\":\"123456\"}"
+```
+
+### Get User Profile
+
+```bash
+curl --location "http://localhost:3000/api/user/profile" \
+  --header "Authorization: Bearer YOUR_TOKEN"
+```
+
+### Upload Profile Image
+
+```bash
+curl --location "http://localhost:3000/api/user/profile/image" \
+  --header "Authorization: Bearer YOUR_TOKEN" \
+  --form "profileImage=@/absolute/path/to/profile.jpg"
 ```
 
 ### Create Expense
@@ -313,52 +370,12 @@ curl --location --request DELETE "http://localhost:3000/api/expenses/EXPENSE_ID"
   --header "Authorization: Bearer YOUR_TOKEN"
 ```
 
-## Interview Talking Points
+## Future Roadmap
 
-### How I approached the backend
+The core backend features are complete. The next focus areas for the overall system are on the Flutter client side:
 
-I built the backend as a lightweight REST API with clear separation of concerns. I kept the structure simple enough for a 72-hour assignment, but professional enough to show architecture decisions clearly.
-
-### How authentication works
-
-I implemented email-password authentication using Firestore as the user store, `bcryptjs` for password hashing, and `jsonwebtoken` for issuing JWTs. Protected routes use middleware to verify the token and attach the logged-in user to the request.
-
-### How expense creation works
-
-The client sends multipart form-data with the receipt image and expense metadata. `multer` handles the file upload in memory, Cloudinary stores the image, and Firestore stores the expense document with the returned image URL.
-
-### Why I used soft delete
-
-I used soft delete by setting `deletedAt` instead of permanently deleting documents. That keeps the delete flow safer, allows recovery if needed, and is cleaner from a backend design perspective.
-
-### Why this architecture is good for the assignment
-
-The assignment asked for authentication, expense APIs, image storage, and clear architecture. This structure shows that routing, request handling, business logic, and external integrations are separated cleanly without overengineering.
-
-## Short Interview Version
-
-You can say this in the interview:
-
-`For the backend, I used Node.js and Express to build a lightweight REST API. I used Firestore as the database, Cloudinary for storing receipt images, JWT for authentication, bcrypt for password hashing, and multer for multipart image upload. I structured the backend into routes, controllers, services, models, and middleware so the code stays clean and easy to extend. The flow is route to controller to service to Firestore or Cloudinary. I also used soft delete for expenses by setting deletedAt instead of hard deleting documents.`
-
-## Current Status
-
-- Signup completed
-- Login completed
-- JWT auth completed
-- Protected routes completed
-- Expense creation completed
-- Image upload completed
-- Get expenses completed
-- Update expense completed
-- Delete expense completed
-
-## Next Step
-
-The backend is enough for the assignment MVP. The next focus should be the Flutter app:
-
-- camera-first capture flow
-- local persistence
-- synced expense list
-- delete with confirmation
-- optional summary/search improvements
+- Camera-first capture flow
+- Local persistence and caching
+- Synced expense list
+- Delete with confirmation dialogs
+- Optional summary and search improvements
